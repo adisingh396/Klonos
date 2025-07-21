@@ -1,12 +1,12 @@
-import { useEffect, useState, useRef } from "react";
-import { getInitialBoard } from "@/utils/initialBoard";
+import { getLegalMoves } from "@/hooks/getLegalMoves";
 import {
   BOARD_OFFSET_X,
   BOARD_OFFSET_Y,
-  SQUARE_SIZE,
   DIMENSIONS,
+  SQUARE_SIZE,
 } from "@/utils/constants";
-import { getLegalMoves } from "@/hooks/getLegalMoves";
+import { getInitialBoard } from "@/utils/initialBoard";
+import { useEffect, useRef, useState } from "react";
 
 export function useChessBoard() {
   const [board, setBoard] = useState(() => getInitialBoard());
@@ -35,6 +35,7 @@ export function useChessBoard() {
         if (piece !== "") {
           const from = { row, col };
           const isWhite = piece.includes("white");
+          
           if ((whiteTurn && isWhite) || (!whiteTurn && !isWhite)) {
             setDraggedFrom(from);
             draggedFromRef.current = from;
@@ -47,52 +48,60 @@ export function useChessBoard() {
             // ✅ Compute legal move destinations (both move + capture)
             const initialPiece = getInitialBoard()[row][col];
             const hasMoved = piece !== initialPiece;
-
-            const legalMovesInput = { piece, hasMoved, capture: true, position: from, lastMove: lastMove || undefined };
+            const legalMovesInput = {
+              piece,
+              hasMoved,
+              capture: true,
+              position: from,
+              lastMove: lastMove || undefined,
+              boardState: board, // ✅ Pass current board!
+            };
             const captureMoves = getLegalMoves(legalMovesInput) || { row: [], col: [] };
             const normalMoves = getLegalMoves({ ...legalMovesInput, capture: false }) || { row: [], col: [] };
+            console.log(normalMoves);
             const moves: { row: number; col: number }[] = [];
             if (captureMoves.enPassantTarget) {
               moves.push(captureMoves.enPassantTarget);
             }
 
-            for (const r of normalMoves.row) {
-              for (const c of normalMoves.col) {
-                const targetRow = row + r;
-                const targetCol = col + c;
-                if (
-                  targetRow >= 0 &&
-                  targetRow < DIMENSIONS &&
-                  targetCol >= 0 &&
-                  targetCol < DIMENSIONS &&
-                  board[targetRow][targetCol] === ""
-                ) {
-                  moves.push({ row: targetRow, col: targetCol });
-                }
-              }
-            }
+            // Normal (non-capture) moves
+for (let i = 0; i < normalMoves.row.length; i++) {
+  const targetRow = row + normalMoves.row[i];
+  const targetCol = col + normalMoves.col[i];
 
-            for (const r of captureMoves.row) {
-              for (const c of captureMoves.col) {
-                const targetRow = row + r;
-                const targetCol = col + c;
-                if (
-                  targetRow >= 0 &&
-                  targetRow < DIMENSIONS &&
-                  targetCol >= 0 &&
-                  targetCol < DIMENSIONS
-                ) {
-                  const target = board[targetRow][targetCol];
-                  const isEnemy =
-                    target !== "" &&
-                    ((isWhite && target.includes("black")) ||
-                      (!isWhite && target.includes("white")));
-                  if (isEnemy) {
-                    moves.push({ row: targetRow, col: targetCol });
-                  }
-                }
-              }
-            }
+  if (
+    targetRow >= 0 &&
+    targetRow < DIMENSIONS &&
+    targetCol >= 0 &&
+    targetCol < DIMENSIONS &&
+    board[targetRow][targetCol] === ""
+  ) {
+    moves.push({ row: targetRow, col: targetCol });
+  }
+}
+
+// Capture moves
+for (let i = 0; i < captureMoves.row.length; i++) {
+  const targetRow = row + captureMoves.row[i];
+  const targetCol = col + captureMoves.col[i];
+
+  if (
+    targetRow >= 0 &&
+    targetRow < DIMENSIONS &&
+    targetCol >= 0 &&
+    targetCol < DIMENSIONS
+  ) {
+    const target = board[targetRow][targetCol];
+    const isEnemy =
+      target !== "" &&
+      ((isWhite && target.includes("black")) ||
+        (!isWhite && target.includes("white")));
+    if (isEnemy) {
+      moves.push({ row: targetRow, col: targetCol });
+    }
+  }
+}
+
 
             setValidMoves(moves); // ✅ Set valid moves here
           }
