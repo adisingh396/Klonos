@@ -2,6 +2,17 @@
     Klonos: Advanced Chess web app
 </h1>
 
+## Local setup
+
+Use the pnpm lockfile in `frontend/`. The pawn tests run directly on Node.js 24.
+
+```sh
+cd frontend
+pnpm install --frozen-lockfile
+node --test tests/pawns.test.mjs
+pnpm dev
+```
+
 ## Features
 * Play **Multiplayer** against your friends, quick match creation with **copyable link**
 * 3 Modes available: standard, chess960, **pieces imbalance** (custom position)  

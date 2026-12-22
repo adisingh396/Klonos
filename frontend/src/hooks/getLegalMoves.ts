@@ -59,10 +59,15 @@ export function getLegalMoves({
         };
         legal.enPassantTarget = enPassantTarget;
       }
-    } else {
+    } else if (boardState[position.row + direction]?.[position.col] === "") {
       legal.row.push(direction);
       legal.col.push(0);
-      if (typeof hasMoved === "boolean" && !hasMoved) {
+      const startingRow = isWhite ? 6 : 1;
+      if (
+        hasMoved === false &&
+        position.row === startingRow &&
+        boardState[position.row + 2 * direction][position.col] === ""
+      ) {
         legal.row.unshift(direction * 2);
         legal.col.unshift(0);
       }
